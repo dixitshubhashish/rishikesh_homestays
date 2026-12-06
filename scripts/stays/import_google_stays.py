@@ -63,4 +63,7 @@ for city in CITIES:
 tsv = os.path.join(HERE, '.cache', 'places', 'google-stays-ota.tsv')
 open(tsv, 'w', encoding='utf8', newline='\n').writelines(ota_rows)
 subprocess.run([sys.executable, os.path.join(HERE, 'merge_ota.py'), tsv], check=True)
+import google_stays  # the committed TSV copy process.py falls back to without .cache
+for city in CITIES:
+    google_stays.export(city)
 print({c: len(v) for c, v in per_city.items()}, 'Google places prepared for process.py')

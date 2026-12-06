@@ -28,8 +28,9 @@ rows=[json.loads(l) for l in open(f'{S}/props.jsonl',encoding='utf8')]
 rows=[r for r in rows if not r.get('error')]
 # Google Maps places new to us with a confirmed booking link
 # (import_google_stays.py): same row shape, marked with gm (their Maps link)
-if os.path.exists(f'{S}/google-extra.jsonl'):
-    rows+=[json.loads(l) for l in open(f'{S}/google-extra.jsonl',encoding='utf8') if l.strip()]
+# The local .cache jsonl when present, else the committed google-stays[-<city>].tsv (google_stays.py), so CI keeps them.
+import google_stays
+rows+=google_stays.rows(CITY)
 # Booking-found stays (import_new_stays.py): the committed registry scripts/stays/booking-stays.tsv, read directly so a
 # rebuild on a machine without .cache/google-extra.jsonl keeps them. Ordinary stays: no gm, the booking page's own pin.
 # They come after the crawl and Google rows, so the 150 m same-name drop below lets those win a clash.

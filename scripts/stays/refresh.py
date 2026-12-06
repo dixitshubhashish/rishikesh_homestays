@@ -71,7 +71,9 @@ def main():
     run('process.py')
     # Match never-searched stays to Booking.com pages by slug (browser-checked),
     # then merge only the confirmed matches.
-    subprocess.run(['node', os.path.join(HERE, 'guess_booking_slugs.mjs'), '--workers', '8'], check=False)
+    # Skipped in CI (GitHub Actions sets CI): it needs a real browser, and a refresh without it just finds no new links.
+    if not os.environ.get('CI'):
+        subprocess.run(['node', os.path.join(HERE, 'guess_booking_slugs.mjs'), '--workers', '8'], check=False)
     guesses = os.path.join(HERE, '.cache', 'slug-guesses.tsv')
     if os.path.exists(guesses):
         verified = os.path.join(HERE, '.cache', 'slug-guesses-verified.tsv')

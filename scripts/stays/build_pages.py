@@ -788,6 +788,147 @@ def faqs(title, singular, plural, st, date):
     return out
 
 
+# ---------- Category profile: data-driven text per category page (RH-BUG-13, AdSense "low-value content") ----------
+# Every sentence is a fixed template whose only variables are numbers and known names (areas, kinds,
+# landmarks, categories, cities), so extract-stays.mjs folds the thousands of rendered variants into a
+# few templates. Only facts from the stays on the page; no invented prices or distances.
+PROFILE_PRICE_CUTS = (1500, 4000, 8000)
+PROFILE_FACILITIES = [  # (facility as listed, the sentence's noun phrase); one template each
+    ('Parking', 'mention parking'), ('Wi-Fi', 'mention Wi-Fi'), ('Air conditioning', 'mention air conditioning'),
+    ('Heating', 'mention heating'), ('Restaurant', 'have a restaurant on site'), ('Room service', 'offer room service'),
+    ('Terrace', 'have a terrace'), ('Garden area', 'have a garden'), ('Lift', 'have a lift'),
+    ('Cookware/ Kitchen utensils', 'have kitchen utensils for cooking'), ('Fireplace', 'have a fireplace'),
+    ('24-hour reception', 'have a 24-hour reception'), ('Laundry', 'offer laundry'),
+]
+LANDMARK_NEAR_KM = 1.0
+
+# How to choose, by category (city-neutral: the city line below adds the place).
+CHOOSE_TIPS = {
+    'hotels': 'Decide on the area first, then the stay: in a hill or river town the walk to the places you came for matters more than one extra star.',
+    'homestays': 'Read the house rules before booking: many homestays have a quiet hour at night, a guest policy and set meal times. A host who answers questions quickly before you arrive usually helps just as fast once you are there.',
+    'resorts': 'Compare the room-only rate with the meal plan, as resorts outside town leave few other places to eat. Ask how long the drive to the centre takes at night, not just the distance.',
+    'camps': 'Ask whether tents have attached bathrooms, beds rather than mattresses on the floor, and a power point. Check the camp is open in your month and how far the vehicle drops you from the tents.',
+    'hostels': 'Look at the most recent reviews rather than the overall score, since hostels change with their staff. Check the check-in time if your bus arrives early, and whether the common area has a curfew.',
+    'villas': 'Count real beds, not "sleeps" numbers, and ask what is charged on top: a cook, extra mattresses, heating or the pool. A villa is easiest with a car, so confirm parking at the gate.',
+    'apartments': 'Ask whether the price is for the whole flat or per room, and how utilities are billed on a long stay. Photos of the kitchen and the bathroom tell you more than the living room.',
+    'studio-and-1-bhk-stays': 'For a stay of a week or more, ask for a weekly rate, a desk or table you can work at, and how the place is cleaned. A ground or first floor saves a lot of stairs with luggage.',
+    '2-bhk-stays': 'Check both bedrooms have a door and a proper bed, and how many bathrooms there are; one bathroom for four adults is the usual pinch point.',
+    '3-bhk-and-bigger-stays': 'For a group, agree the total price, the number of guests it covers and the extra-guest charge in writing. Ask about parking for more than one car and whether the house has one entrance or several.',
+    'guest-houses': 'Ask for the exact room rather than the room type, since rooms in one guest house can differ a lot in light, noise and size.',
+    'cottages': 'Ask how the cottage is heated in winter and whether the last stretch of road takes an ordinary car. Stock up on snacks and water if the nearest shop is a drive away.',
+    'bed-and-breakfasts': 'Check what breakfast actually is (a set plate or a choice) and whether an early start can be covered with a packed breakfast.',
+    'holiday-rentals': 'Get the host\'s phone number and the exact location pin before you travel, and confirm who to call if the power or water fails.',
+    'ashram-stays': 'Ask whether you can book a room without joining a course, what the daily schedule is and the gate closing time. Modest clothing is expected inside most ashrams.',
+    'aparthotels': 'Check what the kitchen has (a hob, a fridge, utensils) and whether housekeeping covers the kitchen too.',
+    'lodges': 'For one night on the road, pick by parking and an easy exit onto the highway; ask for a room away from the street side.',
+    'backpacker-hostels': 'Compare the dorm size, female-only options and whether the hostel runs its own trips, which are often the easiest way to join a group.',
+    'dharamshalas': 'Carry ID for every adult, ask about the gate closing time and whether rooms have attached bathrooms. Some take bookings only by phone or in person.',
+    'pet-friendly-stays': 'Ask whether pets are allowed in the room or only in the garden, the size limit and any extra fee, and keep a lead handy on busy streets with cows and stray dogs.',
+    'ganga-view-stays': 'Ask for a photo taken from the room you are booking, and whether the view is from the room, the balcony or the roof.',
+    'luxury-stays': 'Compare what the rate includes: meals, spa treatments, transfers and activities change the real price a lot between top-end stays.',
+    'budget-stays': 'At the low end, the latest reviews matter most: look for recent words about cleanliness, hot water and noise. Check whether the price is for a bed or a private room.',
+    'yoga-stays': 'Ask the class times, the style of yoga and whether drop-in classes are included in the room rate or charged per session.',
+    'spa-and-wellness-stays': 'Ask for the treatment menu and prices before booking, and whether a doctor\'s consultation is needed for longer Ayurveda programmes.',
+    'family-friendly-stays': 'Ask about cots, extra beds and a children\'s menu, and whether the stairs, balconies or pool are safe for small children.',
+    'long-stays-with-kitchen': 'Ask whether the kitchen is private or shared, what utensils and gas it has, and if a fridge is in the room.',
+    'stays-with-airport-pickup': 'Confirm the pickup price, the car size and the meeting point at the airport, and share your flight number in advance.',
+    'business-hotels': 'Ask about the hall size, projector and sound, and the Wi-Fi speed in the rooms, not only in the lobby.',
+    'boutique-hotels': 'Ask which room is in the photos you liked; in a small hotel each room is often different.',
+    'stays-with-jacuzzi': 'Ask whether the jacuzzi is in your room or shared, and whether it is heated in winter.',
+    'stays-with-pool': 'Ask the pool hours, whether it is heated or open in winter, and whether outside guests use it at weekends.',
+}
+CITY_CHOOSE = {
+    'rishikesh': 'In Rishikesh, the Ganges divides the town: Tapovan and Laxman Jhula are walkable cafe streets, Swarg Ashram is on the quieter ashram bank, and the main road side around Triveni Ghat is closest to buses and trains.',
+    'haridwar': 'In Haridwar, the walk to Har Ki Pauri decides most stays: the closer you are, the easier the evening aarti, but the heavier the crowds and traffic on festival days.',
+    'dehradun': 'In Dehradun, distances are bigger than they look: the Rajpur Road is the cafe and restaurant strip, the railway station and ISBT side suits a quick night, and the outskirts are greener but need a car.',
+    'mussoorie': 'In Mussoorie, the Mall Road is lively but parking is tight; Landour and Camel\'s Back Road are quieter, and stays down the Kempty Road need a car or taxi for every outing.',
+}
+
+
+def profile_of(members, landmarks):
+    """Facts about the stays on one page, for its profile text and FAQs."""
+    n = len(members)
+    rated = [d for d in members if d.get('g') and (d.get('c') or 0) >= 5]
+    prices = [d['p'] for d in members if d.get('p')]
+    lo, mid, hi = PROFILE_PRICE_CUTS
+    with_f = [d for d in members if d.get('f')]
+    fac = sorted(((sum(name in d['f'] for d in with_f), phrase) for name, phrase in PROFILE_FACILITIES), key=lambda t: -t[0])
+    kinds = {}
+    for d in members:
+        if d.get('k'):
+            kinds[d['k']] = kinds.get(d['k'], 0) + 1
+    areas = {}
+    for d in members:
+        if d.get('a') and d['a'] not in (f'Elsewhere in {CN}', f'Outside {CN}'):
+            areas[d['a']] = areas.get(d['a'], 0) + 1
+    near = []
+    for l in landmarks:
+        try:
+            ll = (float(l['lat']), float(l['lng']))
+        except (KeyError, ValueError):
+            continue
+        c = sum(1 for d in members if d.get('ll') and km_between(ll, d['ll']) <= LANDMARK_NEAR_KM)
+        if c:
+            near.append((l['name'], c))
+    return {
+        'n': n, 'linked': sum(1 for d in members if d.get('o')),
+        'rated': len(rated), 'r9': sum(d['g'] >= 9 for d in rated), 'r8': sum(8 <= d['g'] < 9 for d in rated),
+        'r_low': sum(d['g'] < 8 for d in rated), 'unrated': n - len(rated),
+        'priced': len(prices), 'b1': sum(p < lo for p in prices), 'b2': sum(lo <= p < mid for p in prices),
+        'b3': sum(mid <= p < hi for p in prices), 'b4': sum(p >= hi for p in prices),
+        'with_f': len(with_f), 'fac': [(c, ph) for c, ph in fac if c][:4],
+        'kinds': sorted(kinds.items(), key=lambda kv: (-kv[1], kv[0]))[:3],
+        'areas': sorted(areas.items(), key=lambda kv: (-kv[1], kv[0]))[:4], 'n_areas': len(areas),
+        'near': sorted(near, key=lambda t: (-t[1], t[0]))[:3],
+    }
+
+
+def profile_html(slug, title, plural, pf):
+    """The "<Category> in <City> at a glance" section: data lines, then how to choose."""
+    n, lines = pf['n'], []
+    if pf['areas']:
+        a = ', '.join(f'{esc(name)} has {c} ({pct(c, n)})' for name, c in pf['areas'])
+        lines.append(f'The {n:,} {esc(plural)} on this page are spread over {pf["n_areas"]} areas of {CN}. By area: {a}.')
+    if pf['near']:
+        a = '; '.join(f'{c} within 1 km of {esc(name)}' for name, c in pf['near'])
+        lines.append(f'Near landmarks: {a}.')
+    if len(pf['kinds']) > 1:
+        a = ', '.join(f'{esc(k)} ({c})' for k, c in pf['kinds'])
+        lines.append(f'By type, the most common are {a}.')
+    if pf['priced'] >= 3:
+        lines.append(f'Of the {pf["priced"]} with a listed starting price, {pf["b1"]} start under ₹1,500 a night, '
+                     f'{pf["b2"]} between ₹1,500 and ₹4,000, {pf["b3"]} between ₹4,000 and ₹8,000 and {pf["b4"]} at ₹8,000 or more.')
+    if pf['rated'] >= 3:
+        lines.append(f'Of the {pf["rated"]} with five or more guest reviews, {pf["r9"]} score 9/10 or higher, '
+                     f'{pf["r8"]} score from 8 to 8.9 and {pf["r_low"]} score below 8; {pf["unrated"]} have too few reviews to judge yet.')
+    for c, phrase in pf['fac'] if pf['with_f'] >= 5 else []:
+        lines.append(f'{c} of the {pf["with_f"]} with a facilities list {phrase} ({pct(c, pf["with_f"])}).')
+    lines.append(f'{pf["linked"]} of the {n:,} have a verified booking page; for the others, send us your dates and we will check for you.')
+    tip, city_tip = CHOOSE_TIPS.get(slug), CITY_CHOOSE.get(CITY)
+    return (f'<section class="sx-guide sx-profile" aria-labelledby="sx-profile-h">'
+            f'<h2 id="sx-profile-h">{esc(title)} in {esc(CN)} at a glance</h2>'
+            f'<ul class="sx-insights">{"".join(f"<li>{x}</li>" for x in lines)}</ul>'
+            + (f'<h3>How to choose</h3>' + (f'<p>{esc(city_tip)}</p>' if city_tip else '') + (f'<p>{esc(tip)}</p>' if tip else '')
+               if tip or city_tip else '')
+            + '</section>')
+
+
+def profile_faqs(plural, pf):
+    out = [(f'Can I book these {plural} in {CN} online?',
+            f'{pf["linked"]} of the {pf["n"]:,} {plural} on this page have a verified booking page: press View property to see it. '
+            f'For the rest, or to compare with our own homestays, send us your dates on WhatsApp or through the contact form.')]
+    if pf['rated'] >= 3:
+        out.append((f'Do {plural} in {CN} get good guest reviews?',
+                    f'Of the {pf["rated"]} {plural} here with five or more guest reviews, {pf["r9"]} score 9/10 or higher and {pf["r8"]} score from 8 to 8.9. '
+                    f'Read the most recent reviews too, as a stay can change with new owners or staff.'))
+    if pf['near']:
+        name, c = pf['near'][0]
+        out.append((f'Which {plural} in {CN} are close to {name}?',
+                    f'{c} of the {plural} on this page are within 1 km of {name}, more than near any other landmark we track. '
+                    f'Use the area filter above the list to see them.'))
+    return out
+
+
 # ---------- landmark pages: hotels/best-stays-near-<landmark>.html ----------
 LANDMARK_RADIUS_KM = 2.0      # widened to 3 km, then 5 km, where fewer than 10 stays are that close
 LANDMARK_MAX_ROWS = 100
@@ -1396,6 +1537,10 @@ def main(data_path):
             page_title = f'{h1} | {"Nearest Options" if not n_here else f"{n_here} Here + Nearby Picks"} & Local Tips'
             desc = clip_desc(thin_note if not n_here else f'{thin_note} {intro}')
             faq = [(f'Are there {plural} in {CN}?', thin_note)] + [qa for qa in faq if qa[0].startswith('How do I book') or qa is KUMBH_FAQ]
+        # Category pages: a data-driven profile and FAQs from the stays on the page (RH-BUG-13).
+        pf = profile_of(members + [o for o in own if match(o)], landmarks) if not search and not is_master and n_here else None
+        if pf:
+            faq = faq[:-1] + profile_faqs(plural, pf) + faq[-1:] if faq and faq[-1][0].startswith('How do I book') else faq + profile_faqs(plural, pf)
 
         pill = lambda c: (f'<a href="/hotels/best-{c[0]}-in-{CITY}"{" aria-current=\"page\"" if c[0] == slug else ""}>'
                           f'{"All stays" if c[3] == "all" else esc(c[1])} <small>{counts[c[0]]:,}</small></a>')
@@ -1628,6 +1773,7 @@ def main(data_path):
             <p>{esc(guide)}</p>
             <ul class="sx-insights">{insight_html}</ul>
           </section>
+          {profile_html(slug, title, plural, pf) if pf else ''}
           {kumbh_html}
           <section class="sx-own" aria-labelledby="sx-own-h">
             <h2 id="sx-own-h">Our homestays <span>{'Book direct with us' if CITY == DEFAULT_CITY else 'Book direct · in Rishikesh, ' + home_away()}</span></h2>

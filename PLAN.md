@@ -1,16 +1,17 @@
 # PLAN.md
 
-Working plan for the task in progress. Rule (owner, 2026-10-18): plan here first, then execute, so each step costs the fewest tokens. Overwrite this file for every new task; ticket status stays in `TICKETS.md`, results in the `AGENTS.md` ledger.
+Working plan for the task in progress. Rule (owner, 2026-10-18): plan here first, then execute. Overwrite for every new task; ticket status stays in `TICKETS.md`, results in the `AGENTS.md` ledger.
 
-## Task: RH-FEAT-9 more content pages (owner, 2026-10-24: "start on this")
+## Task: RH-BUG-13 AdSense "Low-value content" (owner, 2026-12-05: "fix this", launch more workers) + easy pending tickets
 
-Goal: the AIIMS long-stay page and more landmark pages, using only verified facts (coordinates from OSM with a source, no guessed distances).
+Goal: remove what makes the site look thin/scraped/templated to an AdSense reviewer, then the owner clicks Request review.
 
-| # | Step | Files | Risk | Check | Est. cost |
-|---|------|-------|------|-------|-----------|
-| 1 | AIIMS long-stay page = one search-phrase row `Long stay near AIIMS Rishikesh`, rule `kitchen & near:aiims-rishikesh:3` (49 stays, 48 linked, counted from the built data on 2026-10-24; MIN_PAGE is 5, so it is real, not thin) | `scripts/stays/search-pages.tsv` | Low | rebuild Rishikesh, `check:stays`, page has its own facts/FAQ from `page_content()` | small |
-| 2 | Landmark candidates: two research agents verify OSM coordinates + one fact each (Rishikesh, Haridwar/Dehradun/Mussoorie); anything doubtful is dropped | none (read-only) | none | each coordinate has a source URL | agents |
-| 3 | Add only landmarks with 5+ stays in range to `landmarks.tsv` (source column filled, `max_km` where road distance differs) | `scripts/stays/landmarks.tsv` | Low | count stays in range before adding | small |
-| 4 | Rebuild (`--city` per step, one city at a time: the Mac is short of memory), `npm run check:stays`, footer sync, i18n extract/status/sync (new strings only), search index | generated pages | Medium | `npm test`, visual tests when the Mac is idle | medium |
+| # | Step | Who | Check |
+|---|------|-----|-------|
+| 1 | Audit every indexable page family (sitemap.xml + sitemap-stays.xml): word count of unique text, duplicate/templated text, ads per page, pages with ads but little content, broken/empty pages | worker A (read-only) | list worst offenders with numbers |
+| 2 | Owner decision: noindex ~6,900 `/hotels/stay?s=` pages (biggest scraped-directory signal) | owner | answer |
+| 3 | RH-CHORE-6: why CI builds Rishikesh with 1,783 of 2,844 stays (guard fails every run since 2026-11-29) | worker B (read-only diagnosis) | named cause + fix proposal |
+| 4 | Apply fixes from 1-3 (scripts, not generated output), rebuild, i18n new strings only | Claude | `npm test`, `check:stays` |
+| 5 | Ledger + TICKETS update; commit when owner asks | Claude | |
 
-Not in scope: hand-edits of generated pages; an AdSense risk to watch: new templated pages must pass the MIN_PAGE gate (RH-BUG-13).
+Blocked: RH-BUG-12 contrast re-check needs Playwright browsers (`npx playwright install`, owner OK).
