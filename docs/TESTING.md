@@ -28,6 +28,8 @@ Tests exit 0 on pass and non-zero on failure. In CI: `- run: npm test`.
 
 ## Last full run
 
+- **2026-12-15**: full `npm test`, **1,762 / 1,762 passing** after the 142 new stay links and a full stays rebuild. A first run hung for 50 minutes because the Playwright browser cache had been wiped from the new Mac; `npx playwright install chromium` fixed it.
+
 - **2026-10-17**: full `npm test`, **1,721 / 1,721 passing** (after the listing sitemap, the five duplicate-link decisions and the new translations; an earlier run the same day had two registry failures from stale slugs and one dark-theme contrast failure on `.stays-hub-tab`, all fixed).
 - **2026-10-06**: full `npm test`, **945 / 945 passing**, with the new site search (`tests/modules/site-search.test.js`, 34 tests).
 - **2026-10-05**: all tests except the visual one, **260 / 260 passing** (22 files). The visual test was not run that day because the booking-link search had browsers open (see below).

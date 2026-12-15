@@ -251,3 +251,10 @@ Claude Code allow-list for that laptop (paste into `.claude\settings.local.json`
 A prompt that waits more than four minutes stalls its lane: keep the pending list in `scripts/stays/.cache/booking-search-*/pending-approvals.md` and approve in bulk when you are back.
 
 **First-run check on Windows** (report any line that differs): `node --version` (20+), `node scripts/py.mjs --version` (3.10+; it picks `python3`, `python` or `py -3` and forces UTF-8), `node scripts/stays/verify_seen.mjs --limit 1` prints a line, `node scripts/py.mjs scripts/stays/prune_unfound.py --dry` prints a count, `npm run search:browsers` shows eight "ready" (chrome/opera/brave/edge and their "2" twins), `npm run search:start` then `npm run search:status` shows eight workers (chrome, opera, brave, edge, chrome2, opera2, brave2, edge2) and the log grows, and `docs\booking-links\found.tsv` has no `\r` (the `.gitattributes` keeps LF).
+
+## 2026-12-15 lessons (Claude)
+
+- Run the search through `search:start` (the supervisor, one worker per browser, all engines). Never run a second script on a search browser: a direct-page recheck of Goibibo/MakeMyTrip through Edge CDP gave about 70% readable at 5 tabs and about 10% at 12 tabs (volume rate-limit), so more tabs never help.
+- A Booking.com `candidate_pages` row with `status=rejected, state=ok` is not a miss: it was rejected because its page already belongs to a linked stay (`decision_why` says so).
+- The unfound stays that remain have generic or nameless titles ("Annu", "My room"); more workers do not find them.
+- After a search pass: `bash scripts/stays/merge_found.sh --dry`, then the real run, then `npm test`.

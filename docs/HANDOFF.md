@@ -4,6 +4,15 @@ Read `CLAUDE.md` first (rules, where things live), then this file. Then, as need
 
 This file is the one home for live numbers and owner to-dos. Other docs point here instead of repeating them.
 
+## Where we are now (2026-12-15, Claude; newest first, read before the older notes below)
+
+- **Machine:** new Mac, 36 GB RAM, 18 cores (the older notes about a 16-17 GB Mac and swap limits no longer apply to the number of workers; swap still reached 7.3 of 8 GB with all six search browsers open, so close them with `npm run search:stop -- --close-browsers` when idle). Playwright browsers were missing; `npx playwright install chromium` fixed the hanging `npm test`.
+- **Booking links:** found 6,911, unfound 127, review 15 (was 6,489 / 240 / 32 on 2026-12-14). `scripts/stays/merge_found.sh` merged 142 new stay links and 85 extra links onto the site. The 713 Booking.com `rejected`/`ok` candidate rows are not misses (each already belongs to a linked stay). The remaining unfound stays have generic or nameless titles.
+- **CI refresh bot:** failing daily since 2026-11-29; the last cause was two stays sharing one slug (`process.py` assertion). Fixed in `c2f8e477` (later stay gets `-2`, printed as `slug clash:`). Close RH-CHORE-6 after a passing run.
+- **Goibibo / MakeMyTrip (RH-BUG-2):** about 4,014 and 1,888 rows unresolved. Direct page loads through Edge CDP: 5 tabs gave about 70% readable at first, 12 tabs about 10% (volume rate-limit). Never raise tabs; use the supervisor and the engines, one worker per browser. Owner chose to build a search-by-name fallback (not built).
+- **Owner decisions 2026-12-15:** list the 644 "no lodging type" stays (RH-Q-5, not started); no extra AdSense step for now (RH-BUG-13); the chatbot idea was dropped.
+- **Tests:** full `npm test` 1,762 / 1,762 on 2026-12-15.
+
 ## Session 2026-10-17: what changed and what is open (Claude; read before the older notes below, several are stale)
 
 **Done and pushed** (`698e5ec`, `a20e055`; `npm test` 1,721/1,721): translations for all 22 languages (`docs/I18N.md` "Bulk rounds"); the **listing sitemap** `sitemap-stays.xml` and the now-indexable stay page (`docs/ARCHITECTURE.md` "Listing sitemap"; run `python3 scripts/stays/listing_sitemap.py --check`); Dehradun and Mussoorie are in BigQuery `market_properties`; the five duplicate Booking.com pairs are settled (`scripts/stays/README.md` "Duplicate pairs"); `ota-match.mjs` town fix; registry slugs renamed; dark-theme contrast on the `/hotels` active tab.

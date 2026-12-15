@@ -1,17 +1,13 @@
 # PLAN.md
 
-Working plan for the task in progress. Rule (owner, 2026-10-18): plan here first, then execute. Overwrite for every new task; ticket status stays in `TICKETS.md`, results in the `AGENTS.md` ledger.
+## Task: publish the ~420 new booking links (owner, 2026-12-15)
 
-## Task: RH-BUG-13 AdSense "Low-value content" (owner, 2026-12-05: "fix this", launch more workers) + easy pending tickets
+Goal: the 2026-12-14/15 search pass added ~420 rows to `docs/booking-links/found.tsv`; make them live on the stays pages.
 
-Goal: remove what makes the site look thin/scraped/templated to an AdSense reviewer, then the owner clicks Request review.
-
-| # | Step | Who | Check |
-|---|------|-----|-------|
-| 1 | Audit every indexable page family (sitemap.xml + sitemap-stays.xml): word count of unique text, duplicate/templated text, ads per page, pages with ads but little content, broken/empty pages | worker A (read-only) | list worst offenders with numbers |
-| 2 | Owner decision: noindex ~6,900 `/hotels/stay?s=` pages (biggest scraped-directory signal) | owner | answer |
-| 3 | RH-CHORE-6: why CI builds Rishikesh with 1,783 of 2,844 stays (guard fails every run since 2026-11-29) | worker B (read-only diagnosis) | named cause + fix proposal |
-| 4 | Apply fixes from 1-3 (scripts, not generated output), rebuild, i18n new strings only | Claude | `npm test`, `check:stays` |
-| 5 | Ledger + TICKETS update; commit when owner asks | Claude | |
-
-Blocked: RH-BUG-12 contrast re-check needs Playwright browsers (`npx playwright install`, owner OK).
+| # | Step | Check |
+|---|------|-------|
+| 1 | `npm run build:stays` (Dehradun, Mussoorie, Haridwar, Rishikesh) | exits 0, stay counts not lower |
+| 2 | `npm run check:stays` | all pass |
+| 3 | i18n only if English text changed: extract, status, translate missing | `npm run i18n:status` clean |
+| 4 | `npm test` | 0 failures |
+| 5 | Ledger in AGENTS.md; commit + push only when the owner asks | |

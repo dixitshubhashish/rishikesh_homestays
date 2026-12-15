@@ -155,3 +155,7 @@ Vercel is primary (`vercel.json`: `cleanUrls`, 301s, the `api/` functions). Netl
 - Modular for testability, single responsibility, reuse across pages and room to grow; shims kept so existing pages keep working.
 - No bundler: native ES modules, fast iteration; one CSS file, no request waterfall; modules cached by the browser separately.
 - Ideas not taken up yet: a production build step (minify), TypeScript, state management, web components.
+
+## Stays data sources and CI (2026-12-15)
+
+`process.py` reads the crawl (`props.jsonl`), the Google Maps stays (local `.cache/google-extra.jsonl`, else the committed `scripts/stays/google-stays[-<city>].tsv`) and the booking registry (`booking-stays.tsv`). The daily `stays-refresh` workflow therefore builds the full data without local caches; `stays-count-guard.mjs` fails the run if a city loses more than 10% of its stays. A slug shared by two properties is renamed `-2` (see `scripts/stays/README.md`).
