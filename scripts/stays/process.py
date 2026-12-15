@@ -322,6 +322,18 @@ if CITY in FAR_KM:
             r['url_slug']=slug+'-'+CITY
         keep.append(r)
     out=keep
+# Two different properties can share one slug (a crawled stay and a Google Maps one of another place: the Dec 2026 CI run
+# crashed on this). The first, with the most reviews, keeps the slug; the next gets -2, -3 ... and, like any new slug, its own
+# listing_id. Never silent.
+_used=set()
+for r in out:
+    _s=r.get('url_slug') or r['url'].split('//')[1].split('.')[0]
+    if _s in _used:
+        _n=2
+        while f'{_s}-{_n}' in _used: _n+=1
+        print('slug clash:',_s,f"({r['clean']})",'->',f'{_s}-{_n}')
+        r['url_slug']=f'{_s}-{_n}'; _s=r['url_slug']
+    _used.add(_s)
 data=[{'id':r.get('url_slug') or r['url'].split('//')[1].split('.')[0],'ad':r.get('address') or '','ll':[r['lat'],r['lng']] if r.get('lat') else None,'t':tags(r),'n':r['clean'],'u':r['url'],'s':int(r['stars'] or 0),'a':r['area'],'k':r['kind'],'ks':r['ks'],'g':r.get('guestRating'),'c':r.get('reviews'),'f':r.get('facilities') or [],'p':(int(re.sub(r'\D','',r['price'])) if r.get('price') and re.search(r'\d',r['price']) else None)} for r in out]
 assert len({x['id'] for x in data})==len(data), 'two stays share one id (a Google/registry slug clash would map them to one listing_id)'
 # A registry row process.py's own dedup (above) drops as a duplicate already has a verified ota-links.tsv row of its own
