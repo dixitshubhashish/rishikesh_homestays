@@ -1356,9 +1356,9 @@ listing_id	slug	active	city
 1355	the-amaris	1	rishikesh
 1356	the-anand-by-the-ganges	1	rishikesh
 1357	the-ayali-prime-tapovan	1	rishikesh
-1358	the-bamboo-stay	0	rishikesh
+1358	the-bamboo-stay	1	rishikesh
 1359	the-basera	1	rishikesh
-1360	the-best-memory-camp-by-stayapart	0	rishikesh
+1360	the-best-memory-camp-by-stayapart	1	rishikesh
 1361	the-big-bridge-a-boutique-on-a-bridge	1	rishikesh
 1362	the-boho-house-rishikesh	1	rishikesh
 1363	the-boho-nest-near-ganges	0	rishikesh
@@ -7051,7 +7051,7 @@ listing_id	slug	active	city
 7050	resort-tisya	1	rishikesh
 7051	revking-hotel-relax-inn-stay-by-the-ganga-at	1	rishikesh
 7052	rk-heirtage-stays	1	rishikesh
-7053	sacred-ganges-sanctuary-with-pool-yoga-space	0	rishikesh
+7053	sacred-ganges-sanctuary-with-pool-yoga-space	1	rishikesh
 7054	shanti-villas	1	rishikesh
 7055	shiva-cottage	1	rishikesh
 7056	siya-aarogyam-1	1	rishikesh
@@ -7238,3 +7238,7 @@ listing_id	slug	active	city
 7237	villa-the-odin-cottage-4-bedroom-i	1	rishikesh
 7238	wandering-nomads	1	rishikesh
 7239	your-homily-place	1	rishikesh
+7240	10-min-walk-to-triveni-ghat-ganga-aarti-2br-heritage	1	rishikesh
+7241	the-blue-edit-4bhk-private-pool-penthouse	1	rishikesh
+7242	villa-ganga-gateway-by-ganga-creek	1	rishikesh
+7243	villa-super-luxury-ganga-view-experience	1	rishikesh
